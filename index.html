@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Binex Trade | Institutional Platform</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800;900&family=Share+Tech+Mono&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+    <script src="https://unpkg.com/lightweight-charts@3.8.0/dist/lightweight-charts.standalone.production.js"></script>
+
+    <style>
+        /* --- RESET & COLORS --- */
+        :root {
+            --bg-main: #000000; --bg-panel: #11151f; --bg-input: #0c0f16;
+            --primary: #3b82f6; --success: #0ecb81; --danger: #f6465d; --warning: #f5a623;
+            --text-main: #ffffff; --text-muted: #848e9c;
+            --3d-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        * { box-sizing: border-box; outline: none; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; -webkit-tap-highlight-color: transparent;}
+        body { background-color: var(--bg-main); color: var(--text-main); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #2a3142; border-radius: 10px; }
+
+        /* --- AUTH SCREEN --- */
+        .auth-container { width: 90%; max-width: 440px; margin: auto; position: relative; z-index: 10; background: linear-gradient(145deg, #121621, #0d1018); border-radius: 24px; padding: 45px 35px; box-shadow: var(--3d-shadow); border: 1px solid rgba(255,255,255,0.03); }
+        .auth-header { display: flex; flex-direction: column; align-items: center; margin-bottom: 10px; }
+        .auth-logo { width: 60px; margin-bottom: 10px; filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.5)); }
+        .auth-header h1 { font-size: 2.5rem; font-weight: 900; color: white; font-family: 'Orbitron', sans-serif; letter-spacing: 1px; }
+        .auth-desc { text-align: center; color: #848e9c; font-size: 0.95rem; margin-bottom: 25px; line-height: 1.5; font-weight: 400; }
+        .form-switch { display: flex; background: var(--bg-input); border-radius: 14px; padding: 6px; margin-bottom: 25px; border: 1px solid rgba(255,255,255,0.02); }
+        .form-switch button { flex: 1; padding: 12px; border: none; background: transparent; color: var(--text-muted); font-weight: bold; cursor: pointer; border-radius: 10px; transition: 0.3s; font-size: 0.95rem; }
+        .form-switch button.active { background: linear-gradient(145deg, #3b82f6, #2563eb); color: white; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4); }
+        .form-group { margin-bottom: 18px; }
+        .form-group input { width: 100%; padding: 16px 20px; background: var(--bg-input); border: 1px solid rgba(255,255,255,0.04); border-radius: 12px; color: white; font-weight: 500; font-size: 1rem; transition: 0.3s;}
+        .form-group input:focus { border-color: var(--primary); box-shadow: 0 0 10px rgba(59,130,246,0.1); }
+        .readonly-input { background: #080a0f !important; opacity: 0.8; cursor: not-allowed; border-color: rgba(14, 203, 129, 0.3) !important; color: var(--success) !important; text-align: center;}
+        .submit-btn { width: 100%; padding: 18px; background: linear-gradient(145deg, #0ecb81, #0a9960); color: white; border: none; border-radius: 12px; font-weight: 900; font-size: 1.1rem; cursor: pointer; transition: 0.2s; text-transform: uppercase; box-shadow: 0 6px 20px rgba(14, 203, 129, 0.3); letter-spacing: 1px;}
+        .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .submit-btn:active:not(:disabled) { transform: scale(0.97); }
+
+        /* --- DASHBOARD HEADER --- */
+        .dashboard-layout { width: 100%; height: 100vh; display: flex; flex-direction: column; }
+        .dashboard-header { background: rgba(13, 16, 24, 0.95); height: 75px; display: flex; justify-content: space-between; align-items: center; padding: 0 25px; border-bottom: 1px solid #1a202c; z-index: 100; box-shadow: 0 4px 20px rgba(0,0,0,0.5); backdrop-filter: blur(10px); }
+        
+        .app-brand { display: flex; align-items: center; gap: 15px; }
+        .app-brand .logo-text { font-size: 1.8rem; font-weight: 900; color: white; font-family: 'Orbitron', sans-serif; letter-spacing: 1.5px; display: flex; align-items: center; text-shadow: 0 0 10px rgba(255,255,255,0.1);}
+        .app-brand .logo-text span { color: var(--primary); }
+        
+        .online-users-badge { display: flex; align-items: center; gap: 10px; background: rgba(246, 70, 93, 0.1); border: 1px solid rgba(246, 70, 93, 0.3); padding: 6px 18px; border-radius: 20px; box-shadow: 0 0 10px rgba(246, 70, 93, 0.1);}
+        .live-pulse { width: 10px; height: 10px; background: var(--danger); border-radius: 50%; box-shadow: 0 0 8px var(--danger); animation: pulsing 1.5s infinite; }
+        @keyframes pulsing { 0% { box-shadow: 0 0 0 0 rgba(246,70,93,0.7); } 70% { box-shadow: 0 0 0 8px rgba(246,70,93,0); } 100% { box-shadow: 0 0 0 0 rgba(246,70,93,0); } }
+        .ou-text { font-size: 0.95rem; color: #fff; font-family: 'Share Tech Mono', monospace; font-weight: bold; letter-spacing: 1px;}
+        
+        .header-right { display: flex; align-items: center; gap: 20px; position: relative; } 
+        .balance-container { display: flex; align-items: center; background: #161b26; border: 1px solid rgba(255,255,255,0.05); padding: 10px 25px; border-radius: 30px; box-shadow: inset 0 2px 10px rgba(0,0,0,0.5); gap: 15px; }
+        .balance-container .balance-text { font-family: 'Share Tech Mono', monospace; font-size: 1.4rem; font-weight: 900; color: #fff; letter-spacing: 0.5px;}
+        .balance-container .deposit-icon-btn { background: none; border: none; color: var(--success); font-size: 1.3rem; cursor: pointer; transition: 0.2s;}
+        .balance-container .deposit-icon-btn:hover { transform: scale(1.1); text-shadow: 0 0 10px var(--success); }
+        .hamburger-menu { position: relative; z-index: 101; }
+        .menu-toggle-btn { background: #161b26; width: 48px; height: 48px; border: 1px solid rgba(255,255,255,0.05); border-radius: 50%; color: var(--text-main); font-size: 1.4rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+        .menu-toggle-btn:hover { background: var(--primary); border-color: var(--primary); box-shadow: 0 0 15px rgba(59,130,246,0.5); }
+        .menu-dropdown { position: absolute; top: 65px; right: 0; background: rgba(18, 22, 33, 0.98); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); min-width: 200px; display: none; flex-direction: column; padding: 10px 0; z-index: 100; backdrop-filter: blur(10px);}
+        .menu-dropdown.active { display: flex; }
+        .menu-dropdown button { background: none; border: none; color: #d1d5db; padding: 14px 20px; text-align: left; font-size: 0.95rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 12px; transition: 0.2s;}
+        .menu-dropdown button:hover { background-color: rgba(59, 130, 246, 0.15); color: white; padding-left: 25px; border-left: 3px solid var(--primary);}
+
+        /* --- TRADING AREA --- */
+        .main-content { flex: 1; position: relative; background: #000000; transition: background 0.5s ease; display: flex; flex-direction: column; }
+        .chart-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.7); z-index: 1; pointer-events: none; }
+        
+        #charts-container { flex: 1; position: relative; z-index: 2; height: 100%; padding-bottom: 260px;}
+        #tradingview_chart { width: 100%; height: 100%; position: relative; }
+        
+        #chart-loading { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); color: var(--primary); font-weight: bold; z-index: 10; font-family: 'Share Tech Mono'; font-size: 1.2rem; letter-spacing: 2px; animation: pulse 1s infinite;}
+        
+        #realtime-clock, #currency-name { position: absolute; z-index: 10; background: rgba(18, 22, 33, 0.9); border: 1px solid rgba(255,255,255,0.05); padding: 8px 18px; border-radius: 8px; font-weight: bold; box-shadow: 0 4px 10px rgba(0,0,0,0.5); backdrop-filter: blur(5px);}
+        #realtime-clock { top: 20px; right: 25px; color: var(--success); font-family: 'Share Tech Mono', monospace; text-shadow: 0 0 10px rgba(14, 203, 129, 0.5); font-size: 1.1rem; }
+        #currency-name { top: 20px; left: 80px; font-family: 'Orbitron', sans-serif; font-size: 1.1rem; letter-spacing: 1px;}
+        .live-candle-timer { position: absolute; z-index: 55; right: 52px; background: rgba(18, 22, 33, 0.9); border: 1px solid rgba(255,255,255,0.1); color: white; padding: 2px 6px; border-radius: 4px; font-family: 'Share Tech Mono', monospace; font-size: 0.85rem; display: none; pointer-events: none; }
+
+        /* --- LEFT TOOLBAR --- */
+        .left-toolbar { position: absolute; left: 15px; top: 20px; z-index: 50; display: flex; flex-direction: column; gap: 12px; }
+        .toolbar-btn { width: 45px; height: 45px; background: rgba(18, 22, 33, 0.95); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; color: white; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; font-size: 1.2rem; transition: 0.3s; box-shadow: 0 4px 10px rgba(0,0,0,0.5);}
+        .toolbar-btn:hover { background: rgba(59, 130, 246, 0.3); border-color: var(--primary); }
+        .toolbar-btn .badge { position: absolute; top: -5px; right: -5px; background: var(--primary); color: white; font-size: 0.75rem; padding: 2px 6px; border-radius: 10px; font-family: 'Share Tech Mono', monospace; font-weight: bold; border: 2px solid #11151f;}
+        
+        .floating-menu { position: absolute; left: 55px; top: 0; background: rgba(18, 22, 33, 0.95); display: none; flex-direction: column; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); padding: 8px; box-shadow: 0 8px 25px rgba(0,0,0,0.7); backdrop-filter: blur(10px); min-width: 160px;}
+        .floating-menu.active { display: flex; }
+        .floating-menu button { background: none; border: none; color: white; padding: 10px 15px; cursor: pointer; text-align: left; font-weight: bold; border-radius: 5px; transition: 0.2s; white-space: nowrap; font-family: 'Outfit', sans-serif;}
+        .floating-menu button:hover, .floating-menu button.active { background: rgba(59, 130, 246, 0.8); color: white;}
+        .floating-menu .menu-title { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; padding-bottom: 5px; border-bottom: 1px solid rgba(255,255,255,0.1); font-weight: bold;}
+
+        /* --- SIDEBAR ACTIVE TRADES --- */
+        .live-trades-sidebar { position: absolute; top: 180px; left: 15px; z-index: 49; width: 220px; display: none; flex-direction: column; gap: 8px; background: rgba(18, 22, 33, 0.95); padding: 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05); box-shadow: 0 5px 20px rgba(0,0,0,0.6); backdrop-filter: blur(10px);}
+        .sidebar-header { display: flex; flex-direction: column; align-items: center; margin-bottom: 5px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px;}
+        .sidebar-header span { font-size: 0.85rem; color: var(--text-muted); font-weight: bold; margin-bottom: 3px;}
+        .sidebar-header strong { font-family: 'Share Tech Mono', monospace; font-size: 1.6rem; font-weight: 900;}
+        .active-trades-list { display: flex; flex-direction: column; gap: 6px; max-height: 250px; overflow-y: auto; padding-right: 5px; }
+        .trade-item { background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255,255,255,0.05); padding: 10px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; font-family: 'Share Tech Mono', monospace; }
+        .pnl-green { color: var(--success); text-shadow: 0 0 8px rgba(14, 203, 129, 0.6); }
+        .pnl-red { color: var(--danger); text-shadow: 0 0 8px rgba(246, 70, 93, 0.6); }
+
+        /* --- TOAST & FLOATING TEXT --- */
+        #toast-container { position: absolute; top: 85px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 12px; pointer-events: none; }
+        .toast { padding: 16px 35px; border-radius: 12px; color: white; font-weight: 900; font-size: 1.3rem; font-family: 'Outfit', sans-serif; box-shadow: 0 15px 35px rgba(0,0,0,0.7); display: flex; align-items: center; gap: 15px; animation: slideDown 0.5s ease, fadeOut 0.5s ease-out 4.5s forwards; backdrop-filter: blur(8px); }
+        .toast.win { background: rgba(14, 203, 129, 0.9); border: 1px solid #10db8d; }
+        .toast.loss { background: rgba(246, 70, 93, 0.9); border: 1px solid #ff5b6f; }
+        .floating-result { position: absolute; transform: translate(-50%, -50%); font-family: 'Orbitron', sans-serif; font-size: 2.5rem; font-weight: 900; pointer-events: none; z-index: 100; animation: floatUpFade 3s ease-out forwards; }
+        .floating-result.win { color: var(--success); text-shadow: 0 0 25px rgba(14, 203, 129, 0.9), 0 5px 15px rgba(0,0,0,0.9); }
+        .floating-result.loss { color: var(--danger); text-shadow: 0 0 25px rgba(246, 70, 93, 0.9), 0 5px 15px rgba(0,0,0,0.9); }
+        @keyframes slideDown { from { transform: translateY(-50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes fadeOut { to { opacity: 0; visibility: hidden; } }
+        @keyframes floatUpFade { 0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; } 20% { transform: translate(-50%, -60%) scale(1.2); opacity: 1; } 100% { transform: translate(-50%, -150px) scale(0.8); opacity: 0; } }
+
+        /* --- BEAUTIFUL & TRANSPARENT TRADE MARKER UI --- */
+        .pro-marker { position: absolute; z-index: 60; pointer-events: none; display: flex; align-items: center; }
+        .pro-marker .dot-glow { width: 12px; height: 12px; border-radius: 50%; position: absolute; left: -6px; top: -6px; box-shadow: 0 0 12px 4px; }
+        .pro-marker.buy .dot-glow { background: var(--success); color: var(--success); }
+        .pro-marker.sell .dot-glow { background: var(--danger); color: var(--danger); }
+        
+        .pro-marker .dashed-line { position: absolute; left: 0; top: 0; width: 60px; height: 1px; border-bottom: 2px dashed; opacity: 0.9;}
+        .pro-marker.buy .dashed-line { border-bottom-color: var(--success); }
+        .pro-marker.sell .dashed-line { border-bottom-color: var(--danger); }
+        
+        .pro-marker .text-box { position: absolute; top: -16px; left: 65px; display: flex; flex-direction: row; align-items: center; gap: 10px; background: rgba(0,0,0,0.7); padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 4px 15px rgba(0,0,0,0.6); backdrop-filter: blur(5px);}
+        .pro-marker .text-box span.amt { font-weight: 900; font-size: 1.15rem; display: flex; align-items: center; gap:4px; font-family: 'Share Tech Mono', monospace; text-shadow: 0 1px 3px #000; }
+        .pro-marker.buy .text-box span.amt { color: var(--success); }
+        .pro-marker.sell .text-box span.amt { color: var(--danger); }
+        .pro-marker .text-box span.time { color: #fff; font-size: 1rem; font-family: 'Share Tech Mono', monospace; font-weight: bold; text-shadow: 0 1px 3px #000;}
+
+        /* --- CONTROL PANEL & PRESSURE BAR --- */
+        .control-panel-wrapper { position: absolute; bottom: 25px; left: 50%; transform: translateX(-50%); width: 95%; max-width: 480px; z-index: 100; }
+        .trade-controls { background: rgba(18, 22, 33, 0.95); border-radius: 20px; padding: 20px; border: 1px solid rgba(255,255,255,0.05); box-shadow: 0 10px 30px rgba(0,0,0,0.6); backdrop-filter: blur(10px); }
+        .input-row { display: flex; gap: 15px; margin-bottom: 12px; }
+        .input-box { flex: 1; background: var(--bg-input); border-radius: 12px; padding: 12px 18px; border: 1px solid rgba(255,255,255,0.03); box-shadow: inset 0 2px 8px rgba(0,0,0,0.5); }
+        .input-box .label { color: var(--text-muted); font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px;}
+        .val-row { display: flex; justify-content: space-between; align-items: center; }
+        .val-row select, .val-row input { background: transparent; border: none; color: white; font-weight: 900; font-size: 1.3rem; width: 100%; appearance: none; outline: none; }
+        
+        .toggle-btn { background: #1a202c; border: 1px solid rgba(255,255,255,0.1); color: var(--primary); border-radius: 6px; padding: 2px 10px; font-weight: bold; cursor: pointer; font-size: 0.85rem; transition: 0.2s;}
+        .toggle-btn:hover { background: var(--primary); color: white; }
+
+        .payout-info-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding: 0 5px; }
+        .payout-info-row .yield-badge { font-size: 0.85rem; color: var(--text-muted); font-weight: bold; text-transform: uppercase; }
+        .payout-info-row .yield-badge span { color: var(--success); font-size: 1.1rem; margin-left: 5px; font-family: 'Orbitron', sans-serif;}
+        .payout-info-row .payout-amt { font-size: 0.85rem; color: var(--text-muted); font-weight: bold; text-transform: uppercase; }
+        .payout-info-row .payout-amt strong { color: white; font-size: 1.2rem; margin-left: 5px; font-family: 'Share Tech Mono', monospace;}
+
+        /* Fast 150ms Pressure Bar */
+        .pressure-bar-container { margin-bottom: 15px; padding: 0 5px;}
+        .pressure-labels { display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: bold; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px;}
+        .bulls { color: var(--success); } .bears { color: var(--danger); }
+        .pressure-track { width: 100%; height: 6px; border-radius: 10px; display: flex; overflow: hidden; background: #1a202c; box-shadow: inset 0 1px 3px rgba(0,0,0,0.8);}
+        .pressure-fill { transition: width 0.15s linear; }
+        .buy-fill { background: var(--success); }
+        .sell-fill { background: var(--danger); }
+
+        .action-buttons { display: flex; gap: 15px; }
+        .btn-trade { flex: 1; padding: 20px; border: none; border-radius: 14px; color: white; font-size: 1.3rem; font-weight: 900; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: 0.2s; font-family: 'Orbitron', sans-serif; letter-spacing: 1px;}
+        .btn-up { background: linear-gradient(145deg, #10db8d, #0ca96c); box-shadow: 0 8px 20px rgba(14, 203, 129, 0.3); }
+        .btn-down { background: linear-gradient(145deg, #ff5b6f, #d93d50); box-shadow: 0 8px 20px rgba(246, 70, 93, 0.3); }
+        .btn-trade:active { transform: scale(0.96); }
+
+        /* --- MODALS --- */
+        .modal { display: none; position: fixed; z-index: 200; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.75); backdrop-filter: blur(8px); align-items: center; justify-content: center; }
+        .modal-content { background: linear-gradient(145deg, #161b26, #11151f); padding: 30px; border-radius: 20px; box-shadow: 0 15px 50px rgba(0,0,0,0.8); width: 90%; max-width: 420px; position: relative; display: flex; flex-direction: column; gap: 15px; max-height: 90vh; overflow-y: auto; border: 1px solid rgba(255,255,255,0.05);}
+        .modal-content h2 { color: white; font-family: 'Orbitron', sans-serif; text-align: center; margin-bottom: 10px; font-size: 1.6rem; letter-spacing: 1px; }
+        .modal-close-btn { position: absolute; top: 15px; right: 20px; color: var(--text-muted); font-size: 2rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .modal-close-btn:hover { color: var(--danger); }
+        .copy-value { background: var(--bg-input); border: 1px solid rgba(255,255,255,0.05); border-radius: 10px; padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; color: var(--primary); cursor: pointer; font-family: monospace; font-weight: bold; font-size:0.95rem; word-break: break-all;}
+        .modal-action-btn { width: 100%; padding: 16px; background: linear-gradient(145deg, #3b82f6, #2563eb); color: white; border: none; border-radius: 10px; font-weight: 900; font-size: 1.1rem; cursor: pointer; text-transform: uppercase; box-shadow: 0 6px 15px rgba(59, 130, 246, 0.4); margin-top: 5px; transition: 0.2s;}
+        .settings-card { background: var(--bg-input); padding: 18px; border-radius: 12px; margin-bottom: 15px; border: 1px solid rgba(255,255,255,0.03); }
+        .settings-card h3 { font-size: 1.05rem; color: white; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 8px;}
+        .deposit-input-group label { color: var(--text-muted); font-size: 0.9rem; font-weight: bold; display: block; margin-bottom: 8px;}
+        .deposit-input-group input, .deposit-input-group select { width: 100%; padding: 14px; background: var(--bg-input); border: 1px solid rgba(255,255,255,0.05); border-radius: 10px; color: white; font-weight: 500; font-size: 1rem; margin-bottom:15px;}
+        
+        .chat-bubble { max-width: 80%; padding: 12px 16px; border-radius: 18px; font-size: 0.95rem; line-height: 1.4; word-wrap: break-word; position:relative; display: flex; flex-direction: column; }
+        .chat-user { align-self: flex-end; background: linear-gradient(145deg, #3b82f6, #2563eb); color: white; border-bottom-right-radius: 4px; box-shadow: 0 4px 10px rgba(59,130,246,0.3); }
+        .chat-admin { align-self: flex-start; background: #1a202c; border: 1px solid rgba(255,255,255,0.05); color: #d1d5db; border-bottom-left-radius: 4px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        
+        .hidden { display: none !important; }
+        
+        @media (max-width: 768px) { 
+            .control-panel-wrapper { width: 96%; bottom: 15px; } 
+            .trade-controls { padding: 15px; } 
+            .btn-trade { padding: 16px; font-size: 1.1rem; } 
+            .dashboard-header { padding: 0 15px; height: 65px; }
+            #charts-container { padding-bottom: 270px;}
+        }
+    </style>
+</head>
+<body>
+
+    <!-- PRO AUTH SECTION -->
+    <div id="auth-view" class="auth-container">
+        <div class="auth-header">
+            <svg class="auth-logo" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L2 7L12 12L22 7L12 2Z" fill="#3b82f6"/><path d="M2 17L12 22L22 17M2 12L12 17L22 12" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <h1>BINEX PRO</h1>
+        </div>
+        <p class="auth-desc">Experience institutional-grade trading with ultra-low latency.</p>
+        
+        <div class="form-switch">
+            <button id="login-tab" class="active" onclick="showAuthForm('login')">LOGIN</button>
+            <button id="signup-tab" onclick="showAuthForm('signup')">SIGN UP</button>
+        </div>
+        
+        <form id="login-form">
+            <div class="form-group"><input type="email" id="login-email" required placeholder="Email Address"></div>
+            <div class="form-group"><input type="password" id="login-password" required placeholder="Password"></div>
+            <button type="submit" class="submit-btn" id="btn-login-submit">ENTER TRADING ROOM</button>
+        </form>
+
+        <form id="signup-form" class="hidden">
+            <div class="form-group"><input type="email" id="signup-email" required placeholder="Email Address"></div>
+            <div class="form-group"><input type="password" id="signup-password" required placeholder="Create Password (Min 6 chars)"></div>
+            <div class="form-group"><input type="text" id="signup-refcode" class="readonly-input" readonly placeholder="No Referral Code Applied"></div>
+            <button type="submit" class="submit-btn" id="btn-signup-submit">CREATE SECURE ACCOUNT</button>
+        </form>
+    </div>
+
+    <!-- DASHBOARD SECTION -->
+    <div id="dashboard-view" class="dashboard-layout hidden">
+        <header class="dashboard-header">
+            <div class="app-brand">
+                <div class="logo-text">BINEX<span>PRO</span></div>
+                <div class="online-users-badge">
+                    <div class="live-pulse"></div>
+                    <span class="ou-text">LIVE MARKET</span>
+                </div>
+            </div>
+            
+            <div class="header-right">
+                <div class="balance-container">
+                    <span class="balance-text" id="user-balance">$0.00</span>
+                    <button id="btn-deposit-icon" class="deposit-icon-btn" title="Deposit"><i class="fas fa-plus-circle"></i></button>
+                </div>
+                <div class="hamburger-menu">
+                    <button class="menu-toggle-btn" id="menu-toggle"><i class="fas fa-bars"></i></button>
+                    <div id="menu-dropdown" class="menu-dropdown">
+                        <button id="btn-withdraw"><i class="fas fa-money-bill-wave"></i> Withdraw</button>
+                        <button id="btn-kyc"><i class="fas fa-id-card"></i> KYC Verification</button>
+                        <hr style="border-color: rgba(255,255,255,0.05); margin: 5px 0;">
+                        <button id="btn-support"><i class="fas fa-headset"></i> Live Support</button>
+                        <button id="btn-settings"><i class="fas fa-cog"></i> Settings & Referral</button>
+                        <button id="btn-show-history"><i class="fas fa-history"></i> Trade History</button>
+                        <button id="btn-logout"><i class="fas fa-sign-out-alt"></i> Secure Logout</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div class="chart-overlay"></div>
+            
+            <!-- LEFT TOOLBAR -->
+            <div class="left-toolbar">
+                <div style="position: relative;">
+                    <div class="toolbar-btn" id="btn-interval" title="Time Interval"><i class="fas fa-clock"></i></div>
+                    <div class="floating-menu" id="interval-menu">
+                        <div class="menu-title">Timeframe</div>
+                        <button onclick="changeInterval('1s')" id="btn-1s">1 Second</button>
+                        <button onclick="changeInterval('1m')" class="active" id="btn-1m">1 Minute</button>
+                        <button onclick="changeInterval('3m')" id="btn-3m">3 Minutes</button>
+                        <button onclick="changeInterval('5m')" id="btn-5m">5 Minutes</button>
+                        <button onclick="changeInterval('15m')" id="btn-15m">15 Minutes</button>
+                        <button onclick="changeInterval('30m')" id="btn-30m">30 Minutes</button>
+                        <button onclick="changeInterval('1h')" id="btn-1h">1 Hour</button>
+                        <button onclick="changeInterval('4h')" id="btn-4h">4 Hours</button>
+                        <button onclick="changeInterval('1d')" id="btn-1d">1 Day</button>
+                    </div>
+                </div>
+                <div style="position: relative;">
+                    <div class="toolbar-btn" id="btn-indicator" title="Indicators"><i class="fas fa-chart-area"></i></div>
+                    <div class="floating-menu" id="indicator-menu">
+                        <div class="menu-title">Indicators</div>
+                        <button onclick="toggleIndicator('ma7')" id="ind-ma7">Moving Average (7)</button>
+                        <button onclick="toggleIndicator('ma25')" id="ind-ma25">Moving Average (25)</button>
+                        <button onclick="toggleIndicator('ma99')" id="ind-ma99">Moving Average (99)</button>
+                        <button onclick="toggleIndicator('bb')" id="ind-bb">Bollinger Bands</button>
+                        <button onclick="toggleIndicator('autoSr')" id="ind-autoSr">Auto Support & Resistance</button>
+                    </div>
+                </div>
+                <div class="toolbar-btn" id="btn-portfolio" title="Active Trades">
+                    <i class="fas fa-briefcase"></i>
+                    <span class="badge" id="trade-badge-count">0</span>
+                </div>
+            </div>
+
+            <div id="currency-name">BTC/USDT</div>
+            <div id="realtime-clock">00:00:00</div>
+            
+            <div id="candle-timer-display" class="live-candle-timer">00:00</div>
+            <div id="toast-container"></div>
+
+            <div id="live-trades-sidebar" class="live-trades-sidebar">
+                <div class="sidebar-header">
+                    <span>Active Trades</span>
+                    <strong id="live-pnl-amount" class="pnl-green">+$0.00</strong>
+                </div>
+                <div id="active-trades-list" class="active-trades-list"></div>
+            </div>
+
+            <!-- CHARTS CONTAINER -->
+            <div id="charts-container">
+                <div id="tradingview_chart"></div>
+            </div>
+            
+            <div id="chart-loading">CONNECTING SECURE FEED...</div>
+            <div id="trade-markers-container"></div>
+
+            <div class="control-panel-wrapper">
+                <div class="trade-controls">
+                    <div class="input-row">
+                        <div class="input-box">
+                            <span class="label">Time (Auto Close)</span>
+                            <div class="val-row">
+                                <select id="trade-time">
+                                    <option value="5">00:00:05</option>
+                                    <option value="15">00:00:15</option>
+                                    <option value="30">00:00:30</option>
+                                    <option value="60">00:01:00 (1m)</option>
+                                    <option value="300">00:05:00 (5m)</option>
+                                </select>
+                                <i class="far fa-clock"></i>
+                            </div>
+                        </div>
+                        <div class="input-box">
+                            <span class="label">
+                                Investment 
+                                <button id="mode-toggle-btn" class="toggle-btn" onclick="toggleAmountMode()">$</button>
+                            </span>
+                            <div class="val-row">
+                                <input type="number" id="trade-amount" min="1" value="10" oninput="updatePayoutDisplay()">
+                                <i id="amount-icon" class="fas fa-dollar-sign"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="payout-info-row">
+                        <span class="yield-badge">Live Profit Yield <span id="live-profit-badge">92%</span></span>
+                        <span class="payout-amt">Expected Payout <strong id="display-payout">$19.20</strong></span>
+                    </div>
+
+                    <!-- FAST MARKET PRESSURE BAR -->
+                    <div class="pressure-bar-container">
+                        <div class="pressure-labels">
+                            <span class="bulls">Bulls <b id="buy-pressure-text">50%</b></span>
+                            <span class="bears"><b id="sell-pressure-text">50%</b> Bears</span>
+                        </div>
+                        <div class="pressure-track">
+                            <div class="pressure-fill buy-fill" id="buy-pressure-fill" style="width: 50%;"></div>
+                            <div class="pressure-fill sell-fill" id="sell-pressure-fill" style="width: 50%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="action-buttons">
+                        <button id="btn-buy" class="btn-trade btn-up"><i class="fas fa-arrow-up"></i> BUY</button>
+                        <button id="btn-sell" class="btn-trade btn-down"><i class="fas fa-arrow-down"></i> SELL</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODALS -->
+    
+    <!-- SUPPORT CHAT MODAL -->
+    <div id="support-modal" class="modal">
+        <div class="modal-content" style="padding:0; overflow:hidden; display:flex; flex-direction:column; height:85vh; max-height: 700px;">
+            <div style="padding:20px; background:#161b26; border-bottom:1px solid rgba(255,255,255,0.05); display:flex; justify-content:space-between; align-items:center;">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <div style="width:40px; height:40px; background:rgba(59,130,246,0.1); border-radius:50%; display:flex; align-items:center; justify-content:center; color:var(--primary); font-size:1.2rem;"><i class="fas fa-headset"></i></div>
+                    <div><h2 style="margin:0; font-size:1.2rem; text-align:left; letter-spacing:0;">Live Support</h2></div>
+                </div>
+                <span class="modal-close-btn" style="position:static; font-size:2rem; margin-top:-10px;">&times;</span>
+            </div>
+            <div id="chat-messages" style="flex:1; padding:20px; overflow-y:auto; display:flex; flex-direction:column; gap:15px; background:#0c0f16;"><p class="info-text" style="margin:auto;">Loading messages...</p></div>
+            <div style="padding:15px; background:#161b26; border-top:1px solid rgba(255,255,255,0.05); display:flex; gap:10px; align-items:center;">
+                <input type="file" id="chat-image-input" accept="image/*" class="hidden">
+                <button id="btn-chat-attach" style="background:transparent; border:none; color:var(--text-muted); font-size:1.6rem; cursor:pointer; transition:0.2s;" onclick="document.getElementById('chat-image-input').click()"><i class="fas fa-image"></i></button>
+                <input type="text" id="chat-text-input" placeholder="Type message..." style="flex:1; padding:15px 20px; border-radius:30px; border:1px solid rgba(255,255,255,0.05); background:#0c0f16; color:white; font-size:1rem; outline:none;">
+                <button id="btn-chat-send" style="background:linear-gradient(145deg, #3b82f6, #2563eb); border:none; color:white; width:50px; height:50px; border-radius:50%; cursor:pointer; font-size:1.2rem; transition:0.2s;"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Deposit Modal -->
+    <div id="deposit-modal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close-btn">&times;</span>
+            <h2 id="dep-title">Select Deposit Method</h2>
+            <div id="dep-locked-view" class="kyc-locked-box hidden">
+                <i class="fas fa-lock"></i><h3 style="color:white; margin:0;">KYC Required</h3><p style="color:#ddd; font-size:0.9rem;">Complete identity verification before making a deposit.</p>
+                <button class="modal-action-btn" style="width:auto; padding:10px 20px; font-size:0.9rem;" onclick="goToKycFromDeposit()">Go to KYC</button>
+            </div>
+            <div id="dep-method-view" style="display:flex; flex-direction:column; gap:15px;">
+                <button class="modal-action-btn" style="background:#2c3a50; box-shadow:none;" onclick="openDepositView('binance')"><i class="fas fa-qrcode"></i> Binance Pay</button>
+                <button class="modal-action-btn" style="background:#2c3a50; box-shadow:none;" onclick="openDepositView('usdt')"><i class="fas fa-dollar-sign"></i> USDT</button>
+            </div>
+            <div id="dep-form-view" class="hidden">
+                <p class="info-text">Send minimum $5. Check address carefully.</p>
+                <div class="deposit-input-group" id="dep-network-group" class="hidden">
+                    <label>Select Network:</label><select id="dep-network" onchange="updateDepositAddress()"><option value="bep20">BEP20 (BSC)</option><option value="trc20">TRC20 (Tron)</option></select>
+                </div>
+                <div class="deposit-input-group"><label>Address / UID (Click to Copy):</label><div class="copy-value" onclick="copyDepositAddress()"><span id="dep-address-val">Loading...</span><i class="fas fa-copy"></i></div></div>
+                <div class="deposit-input-group"><label>Amount ($):</label><input type="number" id="dep-amount" min="5" value="5"></div>
+                <div class="deposit-input-group"><label>Transaction Hash / Order ID:</label><input type="text" id="dep-txid" placeholder="Enter TxID or Order ID"></div>
+                <button class="modal-action-btn" id="btn-submit-deposit">Submit Deposit</button>
+                <button class="modal-action-btn" style="background:transparent; color:#848e9c; box-shadow:none; margin-top:0;" onclick="resetDepositModal()">Back</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Withdraw Modal -->
+    <div id="withdraw-modal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close-btn">&times;</span><h2>Withdraw Funds</h2>
+            <div class="deposit-input-group"><label>Method:</label><select id="wit-method"><option value="Binance Pay">Binance Pay</option><option value="USDT BEP20">USDT BEP20</option><option value="USDT TRC20">USDT TRC20</option></select></div>
+            <div class="deposit-input-group"><label>Address / UID:</label><input type="text" id="wit-address"></div>
+            <div class="deposit-input-group"><label>Amount ($):</label><input type="number" id="wit-amount" min="10" placeholder="Min $10"></div>
+            <div class="deposit-input-group"><label>Withdrawal Password (PIN):</label><input type="password" id="wit-pin" maxlength="4" placeholder="4-digit PIN"></div>
+            <button class="modal-action-btn" id="btn-submit-withdraw">Submit Withdrawal</button>
+        </div>
+    </div>
+    
+    <!-- KYC Modal -->
+    <div id="kyc-modal" class="modal"><div class="modal-content"><span class="modal-close-btn">&times;</span><h2>KYC Verification</h2><p class="info-text" id="kyc-status-text">Upload documents to verify.</p><div id="kyc-form-div"><div class="deposit-input-group"><label>Full Name:</label><input type="text" id="kyc-name"></div><div class="deposit-input-group"><label>National ID Number:</label><input type="text" id="kyc-id"></div><div class="deposit-input-group"><label>ID Card Front Image:</label><input type="file" id="kyc-front" accept="image/*"></div><div class="deposit-input-group"><label>Selfie with ID:</label><input type="file" id="kyc-selfie" accept="image/*"></div><button class="modal-action-btn" id="btn-submit-kyc">Upload & Submit KYC</button></div></div></div>
+
+    <!-- History Modal -->
+    <div id="history-modal" class="modal">
+        <div class="modal-content"><span class="modal-close-btn">&times;</span><h2>History Log</h2>
+            <div style="display:flex; border-bottom:1px solid rgba(255,255,255,0.1); margin-bottom:15px;">
+                <button id="tab-trade-history" style="flex:1; padding:12px 0; background:transparent; border:none; color:var(--primary); font-weight:bold; cursor:pointer; font-size:0.95rem; border-bottom:2px solid var(--primary);" onclick="switchHistoryTab('trade')">Trades</button>
+                <button id="tab-wallet-history" style="flex:1; padding:12px 0; background:transparent; border:none; color:var(--text-muted); font-weight:bold; cursor:pointer; font-size:0.95rem; border-bottom:2px solid transparent;" onclick="switchHistoryTab('wallet')">Wallet</button>
+            </div>
+            <div id="trade-history-content" style="display:flex; flex-direction:column; gap:10px;"><div id="trade-history-list" style="display:flex; flex-direction:column; gap:10px; max-height:400px; overflow-y:auto;"></div></div>
+            <div id="wallet-history-content" style="display:none; flex-direction:column; gap:10px;"><div id="wallet-history-list" style="display:flex; flex-direction:column; gap:10px; max-height:400px; overflow-y:auto;"></div></div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close-btn">&times;</span><h2>Settings & Referral</h2>
+            
+            <div class="settings-card">
+                <h3>Custom Dashboard Background</h3>
+                <input type="file" id="bg-file-input" accept="image/*" style="width:100%; padding:10px; background:#0c0f16; color:white; border-radius:8px; border:1px solid rgba(255,255,255,0.05); margin-bottom:10px;">
+                <button class="modal-action-btn" id="btn-set-bg" style="font-size:0.9rem; padding:10px; margin:0;">Upload & Set Background</button>
+            </div>
+            
+            <div class="settings-card">
+                <h3>Withdrawal Password (PIN)</h3>
+                <div id="pin-setup-view"><input type="password" id="set-pin-input" placeholder="Enter 4-digit PIN" maxlength="4" style="width:100%; padding:10px; border-radius:5px; border:none; background:#0c0f16; color:white; margin-bottom:10px;"><button class="modal-action-btn" id="btn-save-pin" style="font-size:0.9rem; padding:10px; margin:0;">Save PIN</button></div>
+                <div id="pin-success-view" class="hidden"><p style="color:var(--success); font-weight:bold;"><i class="fas fa-check-circle"></i> PIN securely set.</p></div>
+            </div>
+
+            <div class="settings-card">
+                <h3>Referral Center</h3>
+                <p style="color:#aaa; font-size:0.9rem; margin-bottom:5px;">Your Invite Link:</p>
+                <div class="copy-value" onclick="copyMyRefLink()">
+                    <span id="my-ref-link" style="font-size:0.8rem; overflow:hidden;">Loading...</span>
+                    <i class="fas fa-copy" style="margin-left:10px;"></i>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:15px; border-top:1px solid rgba(255,255,255,0.05); padding-top:10px;">
+                    <div><span style="color:#aaa; font-size:0.85rem;">Total Referrals:</span><br><b style="font-size:1.3rem; color:white;" id="ref-count-display">0</b></div>
+                    <div style="text-align:right;"><span style="color:#aaa; font-size:0.85rem;">Commission:</span><br><b style="font-size:1.3rem; color:var(--success);" id="com-balance">$0.00</b></div>
+                </div>
+                <button class="modal-action-btn" id="btn-claim-com" style="margin-top:15px; padding:12px; font-size:1rem;">Claim Commission</button>
+                <p style="font-size:0.85rem; color:var(--warning); margin-top:10px; line-height:1.4;">
+                    Rules: Earn a flat <b>0.5% Commission</b> on the investment amount of every trade placed by your referrals (Win or Loss).
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- FIREBASE CONFIG ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyBpgPhsu9Hiwdo2gLmVKTym37FrAtG4d-E",
+            authDomain: "binex-pro-trading.firebaseapp.com",
+            databaseURL: "https://binex-pro-trading-default-rtdb.firebaseio.com",
+            projectId: "binex-pro-trading",
+            storageBucket: "binex-pro-trading.firebasestorage.app",
+            messagingSenderId: "193478333930",
+            appId: "1:193478333930:web:077e0e9d45b96ae0a04e93"
+        };
+        const app = firebase.initializeApp(firebaseConfig);
+        const auth = app.auth();
+        const db = app.firestore();
+
+        // --- URL PARAMS ---
+        const urlParams = new URLSearchParams(window.location.search);
+        const refCodeFromUrl = urlParams.get('ref');
+        if (refCodeFromUrl) { document.getElementById('signup-refcode').value = refCodeFromUrl; showAuthForm('signup'); }
+
+        // --- GLOBAL VARIABLES ---
+        let dynamicProfitPercentage = 0.92; const SYMBOL = 'BTCUSDT'; 
+        let userUID = null; let userDataObj = null; 
+        const BASE_URL = window.location.origin + window.location.pathname;
+        let IMGBB_API_KEY = "b2f7ce9a2eea0d82bc125cfe4bbbd700";
+        window.BINANCE_PAY_UID = "Loading..."; window.USDT_ADDRESSES = { 'bep20': "Loading...", 'trc20': "Loading..." };
+        let currentDepMethod = ""; let chatUnsubscribe = null;
+        let isPercentMode = false;
+        
+        let activeTrades = []; let globalCurrentPrice = 0; 
+        let chart = null, candleSeries = null;
+        let chartDataHistory = [];
+        
+        let targetBinancePrice = 0; let fastPriceInterval = null; let indicatorInterval = null;
+        let currentInterval = '1m'; let wsKline = null, wsAgg = null;
+
+        // INDICATORS STATE & SERIES
+        let activeIndicators = { ma7: false, ma25: false, ma99: false, bb: false, autoSr: false };
+        let indSeries = { ma7: null, ma25: null, ma99: null, bbUpper: null, bbLower: null, bbMid: null };
+        let autoSrLines = [];
+
+        // --- AUDIO ---
+        const AudioContext = window.AudioContext || window.webkitAudioContext; let audioCtx;
+        function initAudio() { if (!audioCtx) audioCtx = new AudioContext(); if (audioCtx.state === 'suspended') audioCtx.resume(); }
+        function playSound(type) {
+            try {
+                initAudio(); const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+                osc.connect(gain); gain.connect(audioCtx.destination); const now = audioCtx.currentTime;
+                if (type === 'entry') { osc.type = 'sine'; osc.frequency.setValueAtTime(1000, now); osc.frequency.exponentialRampToValueAtTime(2000, now+0.05); gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.001, now+0.1); osc.start(now); osc.stop(now+0.1); }
+                else if (type === 'win') { osc.type = 'sine'; osc.frequency.setValueAtTime(523.25, now); osc.frequency.setValueAtTime(659.25, now+0.1); gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(0.2, now+0.05); gain.gain.exponentialRampToValueAtTime(0.001, now+0.6); osc.start(now); osc.stop(now+0.6); }
+                else if (type === 'loss') { osc.type = 'triangle'; osc.frequency.setValueAtTime(300, now); osc.frequency.exponentialRampToValueAtTime(150, now+0.4); gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(0.2, now+0.05); gain.gain.exponentialRampToValueAtTime(0.001, now+0.4); osc.start(now); osc.stop(now+0.4); }
+            } catch(e) {}
+        }
+
+        function showToast(msg, type) {
+            const container = document.getElementById('toast-container'); const toast = document.createElement('div');
+            toast.className = `toast ${type}`; toast.innerHTML = `<i class="fas fa-${type === 'win' ? 'check-circle' : 'times-circle'}"></i> ${msg}`;
+            container.appendChild(toast); setTimeout(() => toast.remove(), 4800);
+        }
+
+        // --- AMOUNT TOGGLE ($ OR %) ---
+        function toggleAmountMode() {
+            isPercentMode = !isPercentMode;
+            document.getElementById('mode-toggle-btn').innerText = isPercentMode ? '%' : '$';
+            document.getElementById('amount-icon').className = isPercentMode ? 'fas fa-percent' : 'fas fa-dollar-sign';
+            if(isPercentMode) { document.getElementById('trade-amount').max = 100; if(document.getElementById('trade-amount').value > 100) document.getElementById('trade-amount').value = 100; } 
+            else { document.getElementById('trade-amount').removeAttribute('max'); }
+            updatePayoutDisplay();
+        }
+        function getRealTradeAmount() {
+            let val = parseFloat(document.getElementById('trade-amount').value) || 0;
+            if (isPercentMode) { let bal = userDataObj ? userDataObj.balance : 0; return (bal * (val / 100)); }
+            return val;
+        }
+        function updatePayoutDisplay() {
+            const realAmt = getRealTradeAmount(); const profit = realAmt * dynamicProfitPercentage;
+            document.getElementById('display-payout').innerText = `$${(realAmt + profit).toFixed(2)}`;
+        }
+
+        // --- UI & MODALS & CLICK OUTSIDE ---
+        function closeAllModals() { document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); }
+        document.querySelectorAll('.modal-close-btn').forEach(btn => btn.addEventListener('click', closeAllModals));
+        
+        window.addEventListener('click', (e) => { 
+            if(e.target.classList.contains('modal')) closeAllModals(); 
+            if(!e.target.closest('.hamburger-menu')) document.getElementById('menu-dropdown').classList.remove('active');
+            if(!e.target.closest('#btn-interval') && !e.target.closest('#interval-menu')) document.getElementById('interval-menu').classList.remove('active');
+            if(!e.target.closest('#btn-indicator') && !e.target.closest('#indicator-menu')) document.getElementById('indicator-menu').classList.remove('active');
+        });
+
+        document.getElementById('menu-toggle').addEventListener('click', () => document.getElementById('menu-dropdown').classList.toggle('active'));
+        document.getElementById('btn-interval').addEventListener('click', () => { document.getElementById('interval-menu').classList.toggle('active'); document.getElementById('indicator-menu').classList.remove('active');});
+        document.getElementById('btn-indicator').addEventListener('click', () => { document.getElementById('indicator-menu').classList.toggle('active'); document.getElementById('interval-menu').classList.remove('active');});
+        document.getElementById('btn-portfolio').addEventListener('click', () => { const sidebar = document.getElementById('live-trades-sidebar'); sidebar.style.display = sidebar.style.display === 'flex' ? 'none' : 'flex'; });
+
+        function applyBackground(url) { document.querySelector('.main-content').style.background = url ? `url('${url}') center/cover no-repeat` : `#000000`; }
+        async function uploadToImgBB(file) { const formData = new FormData(); formData.append('image', file); const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, { method: 'POST', body: formData }); const data = await res.json(); if(data.success) return data.data.url; throw new Error("Image upload failed"); }
+
+        // --- AUTH ---
+        function showAuthForm(type) {
+            document.getElementById('login-form').classList.toggle('hidden', type !== 'login');
+            document.getElementById('signup-form').classList.toggle('hidden', type !== 'signup');
+            document.getElementById('login-tab').classList.toggle('active', type === 'login'); document.getElementById('signup-tab').classList.toggle('active', type === 'signup');
+        }
+        
+        document.getElementById('login-form').addEventListener('submit', async (e) => { 
+            e.preventDefault(); const btn = document.getElementById('btn-login-submit'); btn.innerText = "VERIFYING..."; btn.disabled = true;
+            try { await auth.signInWithEmailAndPassword(document.getElementById('login-email').value, document.getElementById('login-password').value); } 
+            catch(err) { alert(err.message); btn.innerText = "ENTER TRADING ROOM"; btn.disabled = false; } 
+        });
+        
+        document.getElementById('signup-form').addEventListener('submit', async (e) => {
+            e.preventDefault(); const pass = document.getElementById('signup-password').value; const refCode = document.getElementById('signup-refcode').value.trim();
+            if (pass.length < 6) return alert("Password min 6 chars.");
+            const btn = document.getElementById('btn-signup-submit'); btn.innerText = "CREATING ACCOUNT..."; btn.disabled = true;
+            try { 
+                const res = await auth.createUserWithEmailAndPassword(document.getElementById('signup-email').value, pass);
+                const myRefCode = 'BX-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+                await db.collection("users").doc(res.user.uid).set({ email: res.user.email, balance: 0, commissionBalance: 0, kycStatus: 'unverified', withdrawPin: '', referralCode: myRefCode, referredBy: refCode, referralCount: 0, hasMadeFirstTrade: false, accumulatedLosses: 0, customBgUrl: "" }); 
+                if(refCode) { const refSnap = await db.collection("users").where("referralCode", "==", refCode).get(); if(!refSnap.empty) await db.collection("users").doc(refSnap.docs[0].id).update({ referralCount: firebase.firestore.FieldValue.increment(1) }); }
+            } catch(err) { alert(err.message); btn.innerText = "CREATE SECURE ACCOUNT"; btn.disabled = false; }
+        });
+
+        document.getElementById('btn-logout').addEventListener('click', () => auth.signOut());
+
+        // --- INIT & REALTIME SYNC ---
+        auth.onAuthStateChanged(user => {
+            if (user) { 
+                userUID = user.uid; document.getElementById('auth-view').classList.add('hidden'); document.getElementById('dashboard-view').classList.remove('hidden');
+                setTimeout(() => { initCharts(); startSockets(); }, 100); 
+                
+                db.collection("users").doc(userUID).onSnapshot(doc => {
+                    if(doc.exists) {
+                        userDataObj = doc.data(); document.getElementById('user-balance').textContent = `$${(userDataObj.balance || 0).toFixed(2)}`;
+                        document.getElementById('com-balance').textContent = `$${(userDataObj.commissionBalance || 0).toFixed(2)}`; document.getElementById('my-ref-link').textContent = `${BASE_URL}?ref=${userDataObj.referralCode}`; document.getElementById('ref-count-display').textContent = userDataObj.referralCount || 0;
+                        if(userDataObj.withdrawPin) { document.getElementById('pin-setup-view').classList.add('hidden'); document.getElementById('pin-success-view').classList.remove('hidden'); }
+                        applyBackground(userDataObj.customBgUrl); updatePayoutDisplay(); 
+                    }
+                });
+                
+                db.collection("adminSettings").doc("depositInfo").onSnapshot(doc => {
+                    if (doc.exists) { const d = doc.data(); window.BINANCE_PAY_UID = d.binancePayUID || "123456789"; window.USDT_ADDRESSES = { 'bep20': d.usdtBep20 || "Address", 'trc20': d.usdtTrc20 || "Address" }; if(document.getElementById('dep-address-val') && currentDepMethod !== '') updateDepositAddress(); }
+                });
+
+                db.collection("adminSettings").doc("tradingInfo").onSnapshot(doc => {
+                    if (doc.exists) { dynamicProfitPercentage = doc.data().profitPercentage || 0.92; document.getElementById('live-profit-badge').innerText = `${Math.round(dynamicProfitPercentage * 100)}%`; updatePayoutDisplay(); }
+                });
+
+                db.collection("users").doc(userUID).collection("activeTrades").where("status", "==", "active").get().then(snap => { snap.forEach(doc => restoreTrade(doc.id, doc.data())); });
+            } else { 
+                userUID = null; userDataObj = null; document.getElementById('auth-view').classList.remove('hidden'); document.getElementById('dashboard-view').classList.add('hidden'); 
+                activeTrades.forEach(t => { clearInterval(t.interval); if(t.dom) t.dom.remove(); }); activeTrades = []; 
+                if(fastPriceInterval) clearInterval(fastPriceInterval); if(indicatorInterval) clearInterval(indicatorInterval);
+                if(chatUnsubscribe) chatUnsubscribe();
+            }
+        });
+
+        // --- SETTINGS, BACKGROUND, DEPOSIT, WITHDRAW, KYC, CHAT, HISTORY ---
+        document.getElementById('btn-settings').addEventListener('click', () => { closeAllModals(); document.getElementById('settings-modal').style.display = 'flex'; });
+        function copyMyRefLink() { navigator.clipboard.writeText(document.getElementById('my-ref-link').textContent); alert("Referral Link Copied!"); }
+        document.getElementById('btn-claim-com').addEventListener('click', async () => { if(userDataObj.commissionBalance <= 0) return alert("No commission."); const amt = userDataObj.commissionBalance; await db.collection("users").doc(userUID).update({ balance: firebase.firestore.FieldValue.increment(amt), commissionBalance: 0 }); alert(`Claimed $${amt.toFixed(2)}!`); });
+        
+        document.getElementById('btn-set-bg').addEventListener('click', async () => {
+            const file = document.getElementById('bg-file-input').files[0]; if(!file) return alert("Select an image first!");
+            const btn = document.getElementById('btn-set-bg'); btn.innerText = "Uploading..."; btn.disabled = true;
+            try { const url = await uploadToImgBB(file); await db.collection("users").doc(userUID).update({ customBgUrl: url }); alert("Background Updated!"); } catch(e) { alert("Upload failed."); }
+            btn.innerText = "Upload & Set Background"; btn.disabled = false;
+        });
+
+        document.getElementById('btn-save-pin').addEventListener('click', async () => { const pin = document.getElementById('set-pin-input').value; if(pin.length !== 4) return alert("PIN must be 4 digits."); await db.collection("users").doc(userUID).update({ withdrawPin: pin }); alert("PIN Saved!"); });
+
+        // Deposit
+        function goToKycFromDeposit() { closeAllModals(); document.getElementById('btn-kyc').click(); }
+        document.getElementById('btn-deposit-icon').addEventListener('click', () => { 
+            closeAllModals(); resetDepositModal(); 
+            if(userDataObj.kycStatus !== 'verified') { document.getElementById('dep-locked-view').classList.remove('hidden'); document.getElementById('dep-method-view').style.display = 'none'; } 
+            else { document.getElementById('dep-locked-view').classList.add('hidden'); document.getElementById('dep-method-view').style.display = 'flex'; }
+            document.getElementById('deposit-modal').style.display = 'flex'; 
+        });
+        function resetDepositModal() { document.getElementById('dep-title').innerText = "Select Deposit Method"; document.getElementById('dep-form-view').classList.add('hidden'); document.getElementById('dep-network-group').classList.add('hidden'); document.getElementById('dep-txid').value = ""; }
+        function openDepositView(method) { currentDepMethod = method; document.getElementById('dep-title').innerText = method === 'binance' ? "Deposit via Binance Pay" : "Deposit via USDT"; document.getElementById('dep-method-view').style.display = 'none'; document.getElementById('dep-form-view').classList.remove('hidden'); if(method === 'usdt') document.getElementById('dep-network-group').classList.remove('hidden'); updateDepositAddress(); }
+        function updateDepositAddress() { const valEl = document.getElementById('dep-address-val'); if(currentDepMethod === 'binance') valEl.innerText = window.BINANCE_PAY_UID; else valEl.innerText = window.USDT_ADDRESSES[document.getElementById('dep-network').value]; }
+        function copyDepositAddress() { navigator.clipboard.writeText(document.getElementById('dep-address-val').innerText); alert("Copied!"); }
+        
+        document.getElementById('btn-submit-deposit').addEventListener('click', async () => { 
+            const amount = parseFloat(document.getElementById('dep-amount').value); const txid = document.getElementById('dep-txid').value.trim(); 
+            if(!txid || amount < 5) return alert("Enter valid amount (Min $5) and TxID."); 
+            const btn = document.getElementById('btn-submit-deposit'); btn.innerText = "Processing..."; btn.disabled = true; 
+            try {
+                const txRef = db.collection("usedTxIds").doc(txid); const txDoc = await txRef.get(); 
+                if(txDoc.exists) { alert("TxID already used!"); btn.innerText = "Submit Deposit"; btn.disabled = false; return; } 
+                let methodStr = currentDepMethod === 'binance' ? "Binance Pay" : `USDT ${document.getElementById('dep-network').value.toUpperCase()}`; 
+                await db.collection("users").doc(userUID).collection("depositRequests").add({ type: 'deposit', method: methodStr, amount: amount, txid: txid, status: 'pending', timestamp: firebase.firestore.FieldValue.serverTimestamp() }); 
+                await txRef.set({ usedBy: userUID, time: firebase.firestore.FieldValue.serverTimestamp() }); 
+                alert("Deposit request submitted!"); closeAllModals(); 
+            } catch(e) { alert("Failed."); }
+            btn.innerText = "Submit Deposit"; btn.disabled = false; 
+        });
+
+        // Withdraw
+        document.getElementById('btn-withdraw').addEventListener('click', () => { closeAllModals(); if(!userDataObj.withdrawPin) { alert("Set PIN in settings first."); document.getElementById('settings-modal').style.display = 'flex'; return; } document.getElementById('withdraw-modal').style.display = 'flex'; });
+        document.getElementById('btn-submit-withdraw').addEventListener('click', async () => { const amount = parseFloat(document.getElementById('wit-amount').value); const address = document.getElementById('wit-address').value.trim(); const pin = document.getElementById('wit-pin').value; if(amount < 10 || isNaN(amount)) return alert("Min $10."); if(!address) return alert("Enter address."); if(pin !== userDataObj.withdrawPin) return alert("Incorrect PIN!"); if(amount > userDataObj.balance) return alert("Insufficient Balance!"); await db.collection("users").doc(userUID).update({ balance: firebase.firestore.FieldValue.increment(-amount) }); await db.collection("users").doc(userUID).collection("withdrawRequests").add({ type: 'withdraw', method: document.getElementById('wit-method').value, address: address, amount: amount, status: 'pending', timestamp: firebase.firestore.FieldValue.serverTimestamp() }); alert("Withdrawal Request Successful!"); closeAllModals(); });
+
+        // KYC
+        document.getElementById('btn-kyc').addEventListener('click', () => { closeAllModals(); if(userDataObj.kycStatus === 'pending' || userDataObj.kycStatus === 'verified') { document.getElementById('kyc-status-text').innerText = `Status: ${userDataObj.kycStatus.toUpperCase()}`; document.getElementById('kyc-form-div').style.display = 'none'; } else { document.getElementById('kyc-status-text').innerText = "Upload documents to verify."; document.getElementById('kyc-form-div').style.display = 'block'; } document.getElementById('kyc-modal').style.display = 'flex'; });
+        document.getElementById('btn-submit-kyc').addEventListener('click', async () => { 
+            const name = document.getElementById('kyc-name').value; const idNum = document.getElementById('kyc-id').value; const frontFile = document.getElementById('kyc-front').files[0]; const selfieFile = document.getElementById('kyc-selfie').files[0]; 
+            if(!name || !idNum || !frontFile || !selfieFile) return alert("Fill all details."); 
+            const btn = document.getElementById('btn-submit-kyc'); btn.innerText = "Uploading..."; btn.disabled = true; 
+            try { 
+                const nidRef = db.collection("usedKycIds").doc(idNum); const nidDoc = await nidRef.get(); 
+                if(nidDoc.exists) { alert("ID already used."); btn.innerText = "Upload & Submit KYC"; btn.disabled = false; return; } 
+                const frontUrl = await uploadToImgBB(frontFile); const selfieUrl = await uploadToImgBB(selfieFile); 
+                await db.collection("users").doc(userUID).collection("kycRequests").add({ name: name, idNumber: idNum, idFrontUrl: frontUrl, selfieUrl: selfieUrl, status: 'pending', timestamp: firebase.firestore.FieldValue.serverTimestamp() }); 
+                await db.collection("users").doc(userUID).update({ kycStatus: 'pending' }); await nidRef.set({ usedBy: userUID, time: firebase.firestore.FieldValue.serverTimestamp() }); 
+                alert("KYC Submitted!"); closeAllModals(); 
+            } catch(e) { alert("Error."); btn.innerText = "Upload & Submit KYC"; btn.disabled = false; } 
+        });
+
+        // Chat
+        document.getElementById('btn-support').addEventListener('click', () => { closeAllModals(); document.getElementById('support-modal').style.display = 'flex'; loadChatMessages(); });
+        function formatChatTime(ts) { if(!ts) return ''; const d = new Date(ts.seconds * 1000); return d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}); }
+        function loadChatMessages() {
+            if(chatUnsubscribe) return; 
+            const chatBox = document.getElementById('chat-messages');
+            chatUnsubscribe = db.collection("supportChats").doc(userUID).collection("messages").orderBy("timestamp", "asc").onSnapshot(snapshot => {
+                chatBox.innerHTML = ''; if(snapshot.empty) { chatBox.innerHTML = '<p class="info-text" style="margin:auto;">Send a message to start chatting.</p>'; return; }
+                snapshot.forEach(doc => {
+                    const msg = doc.data(); const isUser = msg.sender === 'user'; const bubbleClass = isUser ? 'chat-user' : 'chat-admin'; const timeStr = formatChatTime(msg.timestamp);
+                    let contentHtml = msg.type === 'image' ? `<img src="${msg.content}" class="chat-img" onclick="window.open('${msg.content}', '_blank')">` : `<span>${msg.content}</span>`;
+                    chatBox.innerHTML += `<div class="chat-bubble ${bubbleClass}">${contentHtml}<span class="chat-time">${timeStr}</span></div>`;
+                });
+                chatBox.scrollTop = chatBox.scrollHeight;
+            });
+        }
+        async function sendChatMessage(content, type) {
+            if(!content) return; const chatRef = db.collection("supportChats").doc(userUID).collection("messages");
+            await db.collection("supportChats").doc(userUID).set({ lastMessageTime: firebase.firestore.FieldValue.serverTimestamp(), userEmail: userDataObj.email, unreadByAdmin: true }, {merge: true});
+            await chatRef.add({ sender: 'user', type: type, content: content, timestamp: firebase.firestore.FieldValue.serverTimestamp() });
+        }
+        document.getElementById('btn-chat-send').addEventListener('click', () => { const input = document.getElementById('chat-text-input'); const text = input.value.trim(); if(text) { sendChatMessage(text, 'text'); input.value = ''; } });
+        document.getElementById('chat-text-input').addEventListener('keypress', (e) => { if(e.key === 'Enter') document.getElementById('btn-chat-send').click(); });
+        document.getElementById('chat-image-input').addEventListener('change', async (e) => {
+            const file = e.target.files[0]; if(!file) return; const chatBox = document.getElementById('chat-messages');
+            const loadingId = 'load_' + Date.now(); chatBox.innerHTML += `<div id="${loadingId}" class="chat-bubble chat-user"><span style="color:#ddd;"><i class="fas fa-spinner fa-spin"></i> Uploading image...</span></div>`; chatBox.scrollTop = chatBox.scrollHeight;
+            try { const url = await uploadToImgBB(file); await sendChatMessage(url, 'image'); } catch(err) { alert("Failed to upload image."); }
+            const loadEl = document.getElementById(loadingId); if(loadEl) loadEl.remove(); e.target.value = ''; 
+        });
+
+        // History
+        document.getElementById('btn-show-history').addEventListener('click', () => { closeAllModals(); document.getElementById('history-modal').style.display = 'flex'; switchHistoryTab('trade'); });
+        function switchHistoryTab(tab) { 
+            document.getElementById('tab-trade-history').style.borderBottomColor = tab==='trade' ? 'var(--primary)' : 'transparent'; document.getElementById('tab-trade-history').style.color = tab==='trade' ? 'var(--primary)' : 'var(--text-muted)';
+            document.getElementById('tab-wallet-history').style.borderBottomColor = tab==='wallet' ? 'var(--primary)' : 'transparent'; document.getElementById('tab-wallet-history').style.color = tab==='wallet' ? 'var(--primary)' : 'var(--text-muted)';
+            document.getElementById('trade-history-content').style.display = tab==='trade' ? 'flex' : 'none'; document.getElementById('wallet-history-content').style.display = tab==='wallet' ? 'flex' : 'none'; 
+            if(tab === 'trade') loadTradeHistory(); else loadWalletHistory(); 
+        }
+        async function loadTradeHistory() { 
+            const list = document.getElementById('trade-history-list'); list.innerHTML = '<p class="info-text">Loading...</p>'; 
+            const snap = await db.collection("users").doc(userUID).collection("activeTrades").orderBy("resolvedTime", "desc").limit(40).get(); 
+            list.innerHTML = snap.empty ? '<p class="info-text">No trade history found.</p>' : ''; 
+            snap.forEach(doc => { 
+                const tr = doc.data(); if(tr.status === 'active') return; 
+                const cls = tr.status === 'win' ? 'pnl-green' : (tr.status==='loss' ? 'pnl-red' : ''); 
+                const tDate = tr.resolvedTime ? new Date(tr.resolvedTime.seconds * 1000).toLocaleString() : 'N/A'; 
+                list.innerHTML += `<div style="background: rgba(12, 15, 22, 0.8); border: 1px solid rgba(255,255,255,0.05); padding: 12px 15px; border-radius: 10px; font-family: 'Share Tech Mono', monospace; display: flex; justify-content: space-between; align-items: center;"><div><span style="font-size: 1.1rem; font-weight: bold; color: white;"><i class="fas fa-arrow-${tr.type==='buy'?'up':'down'}"></i> $${tr.amount.toFixed(2)}</span><br><span style="font-size: 0.8rem; color: var(--text-muted);">${tDate}</span></div><div style="font-weight:bold; text-transform:uppercase;" class="${cls}">${tr.status}</div></div>`; 
+            }); 
+        }
+        async function loadWalletHistory() { 
+            const list = document.getElementById('wallet-history-list'); list.innerHTML = '<p class="info-text">Loading...</p>'; 
+            const depSnap = await db.collection("users").doc(userUID).collection("depositRequests").get(); const witSnap = await db.collection("users").doc(userUID).collection("withdrawRequests").get(); 
+            let all = []; depSnap.forEach(d => all.push({type: 'Deposit', ...d.data()})); witSnap.forEach(d => all.push({type: 'Withdraw', ...d.data()})); all.sort((a,b) => (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0)); 
+            list.innerHTML = all.length === 0 ? '<p class="info-text">No wallet history.</p>' : ''; 
+            all.forEach(item => { const isDep = item.type === 'Deposit'; const statusColor = item.status === 'pending' ? 'color:var(--warning)' : (item.status === 'rejected' ? 'color:var(--danger)' : 'color:var(--success)'); const tDate = item.timestamp ? new Date(item.timestamp.seconds * 1000).toLocaleString() : 'N/A'; list.innerHTML += `<div style="background: rgba(12, 15, 22, 0.8); border: 1px solid rgba(255,255,255,0.05); padding: 12px 15px; border-radius: 10px; font-family: 'Share Tech Mono', monospace; display: flex; justify-content: space-between; align-items: center;"><div><span style="font-size: 1.1rem; font-weight: bold; color: white;"><i class="fas fa-arrow-${isDep?'down':'up'}"></i> $${item.amount}</span><br><span style="font-size: 0.8rem; color: var(--text-muted);">${tDate} (${item.method})</span></div><div style="font-weight:bold; text-transform:uppercase; ${statusColor}">${item.status}</div></div>`; }); 
+        }
+
+        // --- CHARTS & RESPONSIVE RESIZE ---
+        window.addEventListener('resize', () => {
+            if(chart && document.getElementById('tradingview_chart')) { chart.resize(document.getElementById('tradingview_chart').clientWidth, document.getElementById('tradingview_chart').clientHeight); }
+        });
+
+        function initCharts() {
+            if(chart) return;
+            chart = LightweightCharts.createChart(document.getElementById('tradingview_chart'), { layout: { backgroundColor: 'transparent', textColor: '#848e9c' }, grid: { vertLines: { color: 'rgba(255, 255, 255, 0.05)' }, horzLines: { color: 'rgba(255, 255, 255, 0.05)' } }, timeScale: { timeVisible: true, rightOffset: 15 } });
+            // MAKE CANDLES BOLD AND SOLID
+            candleSeries = chart.addCandlestickSeries({ upColor: '#0ecb81', downColor: '#f6465d', borderVisible: false, wickUpColor: '#0ecb81', wickDownColor: '#f6465d', borderUpColor: '#0ecb81', borderDownColor: '#f6465d' });
+            
+            // Indicator series init (invisible by default)
+            indSeries.ma7 = chart.addLineSeries({ color: '#f5a623', lineWidth: 2, crosshairMarkerVisible: false, visible: false });
+            indSeries.ma25 = chart.addLineSeries({ color: '#c418f2', lineWidth: 2, crosshairMarkerVisible: false, visible: false });
+            indSeries.ma99 = chart.addLineSeries({ color: '#3b82f6', lineWidth: 2, crosshairMarkerVisible: false, visible: false });
+            indSeries.bbUpper = chart.addLineSeries({ color: 'rgba(59, 130, 246, 0.5)', lineWidth: 1, lineStyle: 2, crosshairMarkerVisible: false, visible: false });
+            indSeries.bbLower = chart.addLineSeries({ color: 'rgba(59, 130, 246, 0.5)', lineWidth: 1, lineStyle: 2, crosshairMarkerVisible: false, visible: false });
+            indSeries.bbMid = chart.addLineSeries({ color: 'rgba(255, 255, 255, 0.3)', lineWidth: 1, crosshairMarkerVisible: false, visible: false });
+
+            chart.timeScale().subscribeVisibleTimeRangeChange(range => { updateMarkers(); });
+            setInterval(() => { const d = new Date(); document.getElementById('realtime-clock').textContent = d.toTimeString().split(' ')[0]; }, 1000);
+        }
+
+        // Math Helpers
+        function calcSMA(data, period) { let res = []; for (let i = period - 1; i < data.length; i++) { let sum = 0; for (let j = 0; j < period; j++) sum += data[i - j].close; res.push({ time: data[i].time, value: sum / period }); } return res; }
+        
+        function calculateAutoSR() {
+            autoSrLines.forEach(l => { try { candleSeries.removePriceLine(l); } catch(e){} }); autoSrLines = [];
+            if(!activeIndicators.autoSr || chartDataHistory.length < 50) return;
+            let high = 0, low = Infinity;
+            for(let i=chartDataHistory.length-50; i<chartDataHistory.length; i++){
+                if(chartDataHistory[i].high > high) high = chartDataHistory[i].high;
+                if(chartDataHistory[i].low < low) low = chartDataHistory[i].low;
+            }
+            autoSrLines.push(candleSeries.createPriceLine({ price: high, color: '#f6465d', lineWidth: 1, lineStyle: 2, title: 'RES', axisLabelVisible: true }));
+            autoSrLines.push(candleSeries.createPriceLine({ price: low, color: '#0ecb81', lineWidth: 1, lineStyle: 2, title: 'SUP', axisLabelVisible: true }));
+        }
+
+        // Heavy calculation runs SAFELY once per second
+        function fullIndicatorRecalc() {
+            if(!chartDataHistory || chartDataHistory.length === 0) return;
+            
+            if(activeIndicators.ma7) indSeries.ma7.setData(calcSMA(chartDataHistory, 7));
+            if(activeIndicators.ma25) indSeries.ma25.setData(calcSMA(chartDataHistory, 25));
+            if(activeIndicators.ma99) indSeries.ma99.setData(calcSMA(chartDataHistory, 99));
+
+            if(activeIndicators.bb && chartDataHistory.length > 20) {
+                let up=[], low=[], mid=[];
+                for(let i=19; i<chartDataHistory.length; i++){
+                    let sum=0; for(let j=0; j<20; j++) sum+=chartDataHistory[i-j].close;
+                    let mean = sum/20;
+                    let sqSum=0; for(let j=0; j<20; j++) sqSum+=Math.pow(chartDataHistory[i-j].close - mean, 2);
+                    let sd = Math.sqrt(sqSum/20); let t = chartDataHistory[i].time;
+                    mid.push({time: t, value: mean}); up.push({time: t, value: mean + 2*sd}); low.push({time: t, value: mean - 2*sd});
+                }
+                indSeries.bbMid.setData(mid); indSeries.bbUpper.setData(up); indSeries.bbLower.setData(low);
+            }
+
+            if(activeIndicators.autoSr) calculateAutoSR();
+        }
+
+        function toggleIndicator(type) {
+            activeIndicators[type] = !activeIndicators[type];
+            document.getElementById(`ind-${type}`).classList.toggle('active', activeIndicators[type]);
+            
+            indSeries.ma7.applyOptions({ visible: activeIndicators.ma7 });
+            indSeries.ma25.applyOptions({ visible: activeIndicators.ma25 });
+            indSeries.ma99.applyOptions({ visible: activeIndicators.ma99 });
+            
+            indSeries.bbUpper.applyOptions({ visible: activeIndicators.bb });
+            indSeries.bbLower.applyOptions({ visible: activeIndicators.bb });
+            indSeries.bbMid.applyOptions({ visible: activeIndicators.bb });
+            
+            if(activeIndicators[type]) fullIndicatorRecalc();
+            if(type === 'autoSr' && !activeIndicators.autoSr) { autoSrLines.forEach(l => { try { candleSeries.removePriceLine(l); } catch(e){} }); autoSrLines = []; }
+        }
+
+        function changeInterval(interval) {
+            currentInterval = interval;
+            document.querySelectorAll('#interval-menu button').forEach(b => b.classList.remove('active'));
+            document.getElementById(`btn-${interval}`).classList.add('active');
+            document.getElementById('interval-menu').classList.remove('active');
+            startSockets(); 
+        }
+
+        // --- CANDLE TIMER ---
+        function getRemainingCandleTime() {
+            const now = Math.floor(Date.now() / 1000); let ts = 60;
+            if(currentInterval.endsWith('s')) ts = parseInt(currentInterval);
+            else if(currentInterval.endsWith('m')) ts = parseInt(currentInterval) * 60;
+            else if(currentInterval.endsWith('h')) ts = parseInt(currentInterval) * 3600;
+            else if(currentInterval.endsWith('d')) ts = parseInt(currentInterval) * 86400;
+            const rem = ts - (now % ts); const m = Math.floor(rem / 60); const s = rem % 60;
+            return `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+        }
+        function updateCandleTimerDOM() {
+            if(!chart || !candleSeries || globalCurrentPrice === 0) return;
+            const y = candleSeries.priceToCoordinate(globalCurrentPrice);
+            const timerEl = document.getElementById('candle-timer-display');
+            if(y !== null && y > 0 && y < document.getElementById('tradingview_chart').clientHeight) { 
+                timerEl.style.display = 'block'; timerEl.style.top = (y - 10) + 'px'; timerEl.innerText = getRemainingCandleTime(); 
+            } else { timerEl.style.display = 'none'; }
+        }
+
+        // Fetch & Socket Logic with Safe Try/Catch
+        function startSockets() {
+            document.getElementById('chart-loading').style.display = 'block';
+            if(wsKline) wsKline.close(); if(wsAgg) wsAgg.close();
+            if(indicatorInterval) clearInterval(indicatorInterval);
+            if(fastPriceInterval) clearInterval(fastPriceInterval);
+            
+            let fetchInterval = currentInterval;
+            if(currentInterval === '1s') fetchInterval = '1m'; 
+            
+            fetch(`https://api.binance.com/api/v3/klines?symbol=${SYMBOL}&interval=${fetchInterval}&limit=200`)
+            .then(r => r.json())
+            .then(data => { 
+                chartDataHistory = data.map(d => ({ time: Math.floor(d[0]/1000), open: parseFloat(d[1]), high: parseFloat(d[2]), low: parseFloat(d[3]), close: parseFloat(d[4]) })); 
+                candleSeries.setData(chartDataHistory); fullIndicatorRecalc();
+                document.getElementById('chart-loading').style.display = 'none'; 
+                
+                try {
+                    wsKline = new WebSocket(`wss://stream.binance.com:9443/ws/${SYMBOL.toLowerCase()}@kline_${currentInterval}`); 
+                    wsKline.onmessage = e => { 
+                        const k = JSON.parse(e.data).k; const kTime = Math.floor(k.t/1000);
+                        const lastData = chartDataHistory[chartDataHistory.length-1];
+                        const newCandle = {time: kTime, open: parseFloat(k.o), high: parseFloat(k.h), low: parseFloat(k.l), close: parseFloat(k.c)};
+                        if (!lastData || kTime > lastData.time) { chartDataHistory.push(newCandle); if(chartDataHistory.length > 250) chartDataHistory.shift(); }
+                        else { chartDataHistory[chartDataHistory.length-1] = newCandle; }
+                    };
+                    
+                    wsAgg = new WebSocket(`wss://stream.binance.com:9443/ws/${SYMBOL.toLowerCase()}@aggTrade`); 
+                    wsAgg.onmessage = e => { targetBinancePrice = parseFloat(JSON.parse(e.data).p); if (globalCurrentPrice === 0) globalCurrentPrice = targetBinancePrice; };
+                } catch(e) { console.log("Websocket connection error."); }
+
+                // 150ms Loop for smooth price moving & candle timer updates
+                fastPriceInterval = setInterval(() => {
+                    if (targetBinancePrice === 0 || chartDataHistory.length === 0) return;
+                    
+                    const candle = chartDataHistory[chartDataHistory.length-1];
+                    let priceDiff = targetBinancePrice - globalCurrentPrice;
+                    globalCurrentPrice += priceDiff * 0.2; 
+                    let jitter = (Math.random() - 0.5) * (targetBinancePrice * 0.00005);
+                    globalCurrentPrice += jitter; globalCurrentPrice = parseFloat(globalCurrentPrice.toFixed(2));
+                    
+                    // --- PRESSURE BAR LOGIC ---
+                    let range = candle.high - candle.low;
+                    let base = 50;
+                    if(range > 0) {
+                        let mid = (candle.high + candle.low) / 2;
+                        let swing = ((globalCurrentPrice - mid) / range) * 100; 
+                        base = 50 + swing;
+                    }
+                    base += (Math.random() - 0.5) * 5; 
+                    base = Math.max(10, Math.min(90, base)); 
+                    let buyP = Math.round(base); let sellP = 100 - buyP;
+                    document.getElementById('buy-pressure-text').innerText = buyP + '%';
+                    document.getElementById('sell-pressure-text').innerText = sellP + '%';
+                    document.getElementById('buy-pressure-fill').style.width = buyP + '%';
+                    document.getElementById('sell-pressure-fill').style.width = sellP + '%';
+                    // --- END PRESSURE BAR LOGIC ---
+
+                    lastK = chartDataHistory[chartDataHistory.length-1];
+                    lastK.close = globalCurrentPrice;
+                    if (globalCurrentPrice > lastK.high) lastK.high = globalCurrentPrice;
+                    if (globalCurrentPrice < lastK.low) lastK.low = globalCurrentPrice;
+
+                    candleSeries.update(lastK);
+                    updateMarkers(); calcPNL(); updateCandleTimerDOM();
+                }, 150);
+
+                // Safe 1s Loop for Heavy Indicator Recalculation
+                indicatorInterval = setInterval(() => {
+                    fullIndicatorRecalc();
+                }, 1000);
+
+            }).catch(e => {
+                console.log(e);
+                document.getElementById('chart-loading').innerText = "CONNECTION FAILED. RETRYING...";
+                setTimeout(startSockets, 3000);
+            });
+        }
+
+        // --- MARKERS & TRADING ---
+        function updateMarkers() { 
+            activeTrades.forEach(t => { 
+                if(!t.dom || !chart) return; 
+                const x = chart.timeScale().timeToCoordinate(t.entryTime); 
+                const y = candleSeries.priceToCoordinate(t.entryPrice); 
+                if(x !== null && y !== null) { t.dom.style.display='block'; t.dom.style.left = x + 'px'; t.dom.style.top = y + 'px'; } else t.dom.style.display='none'; 
+            }); 
+        }
+
+        function formatTime(s) { const m = Math.floor(s/60); const sec = s%60; return `${m.toString().padStart(2,'0')}:${sec.toString().padStart(2,'0')}`; }
+
+        function calcPNL() {
+            document.getElementById('trade-badge-count').textContent = activeTrades.length;
+            if(activeTrades.length === 0) { document.getElementById('active-trades-list').innerHTML = ''; document.getElementById('live-pnl-amount').textContent = '+$0.00'; document.getElementById('live-pnl-amount').className = 'pnl-green'; return; }
+            let tpnl = 0; document.getElementById('active-trades-list').innerHTML = '';
+            activeTrades.forEach(t => {
+                const isWin = (t.type==='buy' && globalCurrentPrice>t.entryPrice) || (t.type==='sell' && globalCurrentPrice<t.entryPrice);
+                const pnl = isWin ? (t.amount*dynamicProfitPercentage) : (globalCurrentPrice===t.entryPrice ? 0 : -t.amount);
+                tpnl += pnl;
+                document.getElementById('active-trades-list').innerHTML += `<div class="trade-item"><div style="color:white;"><i class="fas fa-arrow-${t.type==='buy'?'up':'down'}" style="color:var(--${t.type==='buy'?'success':'danger'})"></i> $${t.amount.toFixed(2)}</div><div class="${pnl>=0?'pnl-green':'pnl-red'}">${pnl>=0?'+':''}$${pnl.toFixed(2)}</div></div>`;
+            });
+            document.getElementById('live-pnl-amount').textContent = `${tpnl>=0?'+':''}$${tpnl.toFixed(2)}`; document.getElementById('live-pnl-amount').className = tpnl>=0?'pnl-green':'pnl-red';
+        }
+
+        function restoreTrade(id, data) {
+            if(globalCurrentPrice === 0 || !chart || chartDataHistory.length===0) { setTimeout(() => restoreTrade(id, data), 500); return; }
+            const tObj = { id: id, type: data.type, amount: data.amount, entryPrice: data.entryPrice, entryTime: data.entryTime, endTime: data.endTime };
+            
+            const dom = document.createElement('div'); dom.className = `pro-marker ${tObj.type}`;
+            dom.innerHTML = `<div class="dot-glow"></div><div class="dashed-line"></div><div class="text-box"><span class="amt"><i>${tObj.type==='buy'?'▲':'▼'}</i>$${tObj.amount.toFixed(2)}</span><span class="time ttimer">...</span></div>`;
+            document.getElementById('trade-markers-container').appendChild(dom);
+            tObj.dom = dom; activeTrades.push(tObj); updateMarkers(); 
+            
+            tObj.interval = setInterval(() => {
+                const left = tObj.endTime - Math.floor(Date.now()/1000);
+                if(tObj.dom) tObj.dom.querySelector('.ttimer').innerText = left > 0 ? formatTime(left) : "00:00";
+                if(left <= 0) { clearInterval(tObj.interval); resolveTrade(tObj); }
+            }, 1000);
+        }
+
+        async function executeTrade(dir) {
+            if(!userDataObj.referredBy) { alert("Registration issue: No referral code attached."); return; }
+            const amount = getRealTradeAmount();
+            
+            // --- $1 MINIMUM TRADE VALIDATION ---
+            if(amount < 1 || isNaN(amount)) return alert("Minimum trade amount is $1.00!");
+            
+            const time = parseInt(document.getElementById('trade-time').value);
+            if(amount > userDataObj.balance) return alert("Insufficient Balance!");
+            if(activeTrades.length >= 20) return alert("Maximum 20 active trades.");
+            if(globalCurrentPrice === 0 || chartDataHistory.length === 0) return alert("Waiting for market data...");
+
+            playSound('entry');
+            await db.collection("users").doc(userUID).update({ balance: firebase.firestore.FieldValue.increment(-amount) });
+            const entryPrice = globalCurrentPrice; const entryTime = chartDataHistory[chartDataHistory.length-1].time; const endTime = Math.floor(Date.now()/1000) + time; const tid = 't_'+Date.now();
+            await db.collection("users").doc(userUID).collection("activeTrades").doc(tid).set({ status: 'active', type: dir, amount: amount, entryPrice: entryPrice, entryTime: entryTime, endTime: endTime });
+            restoreTrade(tid, { type: dir, amount: amount, entryPrice: entryPrice, entryTime: entryTime, endTime: endTime });
+        }
+
+        async function resolveTrade(t) {
+            activeTrades = activeTrades.filter(x => x.id !== t.id); if(t.dom) t.dom.remove(); calcPNL();
+            const isWin = (t.type==='buy' && globalCurrentPrice>t.entryPrice) || (t.type==='sell' && globalCurrentPrice<t.entryPrice);
+            const isTie = globalCurrentPrice===t.entryPrice; const status = isWin ? 'win' : (isTie ? 'tie' : 'loss'); const profit = isWin ? (t.amount * dynamicProfitPercentage) : (isTie ? 0 : -t.amount);
+            let addBack = isWin ? (t.amount + profit) : (isTie ? t.amount : 0); 
+            
+            const y = candleSeries.priceToCoordinate(globalCurrentPrice);
+            if(y !== null) {
+                const resDom = document.createElement('div');
+                if(isWin) { resDom.className = 'floating-result win'; resDom.innerText = `+$${profit.toFixed(2)}`; }
+                else if(isTie) { resDom.className = 'floating-result tie'; resDom.innerText = `$0.00`; }
+                else { resDom.className = 'floating-result loss'; resDom.innerText = `-$${t.amount.toFixed(2)}`; }
+                resDom.style.left = '50%'; resDom.style.top = y + 'px';
+                document.getElementById('trade-markers-container').appendChild(resDom); setTimeout(() => resDom.remove(), 2500);
+            }
+
+            if (isWin) { playSound('win'); showToast(`Trade Won! +$${profit.toFixed(2)}`, 'win'); } 
+            else if (isTie) { playSound('tie'); showToast(`Trade Tied! Refunded $${t.amount.toFixed(2)}`, 'tie'); } 
+            else { playSound('loss'); showToast(`Trade Lost! -$${t.amount.toFixed(2)}`, 'loss'); }
+
+            if(status === 'loss' && userDataObj.hasMadeFirstTrade === false) { addBack = t.amount * 0.5; showToast(`First Trade 50% Cashback! +$${addBack.toFixed(2)}`, 'win'); }
+
+            let refCom = t.amount * 0.005; // 0.5% Fixed Referral Commission
+
+            await db.collection("users").doc(userUID).update({ balance: firebase.firestore.FieldValue.increment(addBack), hasMadeFirstTrade: true });
+            if(userDataObj.referredBy && refCom > 0) { 
+                const snap = await db.collection("users").where("referralCode", "==", userDataObj.referredBy).get(); 
+                if(!snap.empty) { await db.collection("users").doc(snap.docs[0].id).update({ commissionBalance: firebase.firestore.FieldValue.increment(refCom) }); } 
+            }
+            await db.collection("users").doc(userUID).collection("activeTrades").doc(t.id).update({ status: status, exitPrice: globalCurrentPrice, resolvedTime: firebase.firestore.FieldValue.serverTimestamp() });
+        }
+
+        document.getElementById('btn-buy').addEventListener('click', ()=>executeTrade('buy'));
+        document.getElementById('btn-sell').addEventListener('click', ()=>executeTrade('sell'));
+    </script>
+</body>
+</html>
